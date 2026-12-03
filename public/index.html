@@ -20,6 +20,7 @@
     <button class="tab" data-tab="outline">Outline</button>
     <button class="tab" data-tab="draft">Draft</button>
     <button class="tab" data-tab="export">Export</button>
+    <button class="tab" data-tab="audiobook">Audiobook</button>
   </nav>
 
   <main class="content">
@@ -115,6 +116,16 @@
       </div>
       <div class="row">
         <span id="export-status" class="hint"></span>
+      </div>
+    </section>
+
+    <!-- AUDIOBOOK -->
+    <section id="tab-audiobook" class="panel">
+      <h2>Audiobook</h2>
+      <p class="muted">Generate a narrated audiobook from your chapters using Chatterbox TTS. Runs on CPU so it is slow — a full book can take a long time.</p>
+      <div class="row">
+        <button id="btn-audiobook" class="btn primary">Generate audiobook (MP3)</button>
+        <span id="audiobook-status" class="hint"></span>
       </div>
     </section>
   </main>

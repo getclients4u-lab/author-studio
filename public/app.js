@@ -250,6 +250,37 @@ $('#btn-export-md').addEventListener('click', () => {
   toast('Downloaded Markdown');
 });
 
+// ---- audiobook ----
+$('#btn-audiobook').addEventListener('click', async () => {
+  const p = project(); if (!p) return toast('Save a project first', false);
+  const chaps = p.chapters || [];
+  if (!chaps.length) return toast('No chapters to narrate — draft some first', false);
+  const text = chaps.map((c, i) => `${c.title || ('Chapter ' + (i + 1))}. ${c.text || ''}`).join('\n\n');
+  const btn = $('#btn-audiobook');
+  btn.disabled = true; btn.textContent = 'Generating (slow on CPU)…';
+  $('#audiobook-status').textContent = 'Synthesizing narration…';
+  try {
+    const r = await fetch(EXPORT_BACKEND + '/audiobook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: p.config.title || p.name, text }),
+    });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || ('HTTP ' + r.status)); }
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (p.config.title || p.name).replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.mp3';
+    a.click();
+    $('#audiobook-status').textContent = 'Done ✓';
+    toast('Audiobook downloaded');
+  } catch (e) {
+    $('#audiobook-status').textContent = '';
+    toast('Audiobook failed: ' + e.message, false);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Generate audiobook (MP3)';
+  }
+});
+
 // ---- init ----
 const ids = Object.keys(projects);
 if (ids.length) { currentId = ids[0]; fillForm(project().config); $('#outline-editor').value = project().outline || ''; renderChapters(); }
