@@ -106,9 +106,14 @@
     <!-- EXPORT -->
     <section id="tab-export" class="panel">
       <h2>Export</h2>
-      <p class="muted">Download your project as Markdown. EPUB / DOCX / PDF (via pandoc) and the audiobook queue (via Chatterbox TTS) run on the companion backend and are coming next.</p>
+      <p class="muted">Download your completed book. EPUB is the recommended format for Kindle Direct Publishing (KDP).</p>
       <div class="row">
-        <button id="btn-export-md" class="btn primary">Download Markdown</button>
+        <button id="btn-export-epub" data-format="epub" class="btn primary">EPUB (KDP)</button>
+        <button id="btn-export-docx" data-format="docx" class="btn">DOCX</button>
+        <button id="btn-export-pdf" data-format="pdf" class="btn">PDF</button>
+        <button id="btn-export-md" data-format="md" class="btn ghost">Markdown</button>
+      </div>
+      <div class="row">
         <span id="export-status" class="hint"></span>
       </div>
     </section>

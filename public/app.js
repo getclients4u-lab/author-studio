@@ -195,15 +195,54 @@ $('#btn-delete-chapter').addEventListener('click', () => {
 });
 
 // ---- export ----
-$('#btn-export-md').addEventListener('click', () => {
-  const p = project(); if (!p) return toast('Save a project first', false);
+const EXPORT_BACKEND = 'https://basement-herein-sisters-industrial.trycloudflare.com';
+
+function buildMarkdown(p) {
   let md = `# ${p.config.title || p.name}\n\n`;
   if (p.config.premise) md += `> ${p.config.premise}\n\n`;
   if (p.outline) md += `## Outline\n\n${p.outline}\n\n`;
   (p.chapters || []).forEach((c, i) => {
     md += `\n\n## ${c.title || ('Chapter ' + (i + 1))}\n\n${c.text || ''}\n`;
   });
-  const blob = new Blob([md], { type: 'text/markdown' });
+  return md;
+}
+
+async function exportBook(format) {
+  const p = project(); if (!p) { toast('Save a project first', false); return; }
+  const btn = document.querySelector(`[data-format="${format}"]`);
+  if (btn) btn.disabled = true;
+  $('#export-status').textContent = 'Exporting ' + format.toUpperCase() + '…';
+  try {
+    const r = await fetch(EXPORT_BACKEND + '/export', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ format, title: p.config.title || p.name, markdown: buildMarkdown(p) }),
+    });
+    if (!r.ok) {
+      const e = await r.json().catch(() => ({}));
+      throw new Error(e.error || ('HTTP ' + r.status));
+    }
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (p.config.title || p.name).replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.' + format;
+    a.click();
+    $('#export-status').textContent = 'Exported ✓';
+    toast(format.toUpperCase() + ' downloaded');
+  } catch (e) {
+    $('#export-status').textContent = '';
+    toast('Export failed: ' + e.message, false);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+$('#btn-export-epub').addEventListener('click', () => exportBook('epub'));
+$('#btn-export-docx').addEventListener('click', () => exportBook('docx'));
+$('#btn-export-pdf').addEventListener('click', () => exportBook('pdf'));
+$('#btn-export-md').addEventListener('click', () => {
+  const p = project(); if (!p) return toast('Save a project first', false);
+  const blob = new Blob([buildMarkdown(p)], { type: 'text/markdown' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = (p.config.title || p.name).replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.md';
