@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Author Studio ✍️</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Author<span>Studio</span> <span class="emoji">✍️</span></div>
+    <div class="top-actions">
+      <select id="project-switcher" class="select" title="Switch project"></select>
+      <button id="btn-new" class="btn ghost">+ New</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="project">Project</button>
+    <button class="tab" data-tab="outline">Outline</button>
+    <button class="tab" data-tab="draft">Draft</button>
+    <button class="tab" data-tab="export">Export</button>
+  </nav>
+
+  <main class="content">
+    <!-- PROJECT -->
+    <section id="tab-project" class="panel active">
+      <h2>Project setup</h2>
+      <div class="grid">
+        <label>Title <input id="f-title" placeholder="e.g. The Frozen Signal" /></label>
+        <label>Genre
+          <select id="f-genre">
+            <option value="Thriller">Thriller</option>
+            <option value="Horror">Horror</option>
+            <option value="Romantic Comedy">Romantic Comedy</option>
+            <option value="Fantasy">Fantasy</option>
+            <option value="Literary Fiction">Literary Fiction</option>
+            <option value="Memoir">Memoir</option>
+            <option value="Self-Help">Self-Help</option>
+            <option value="Business">Business</option>
+            <option value="Nonfiction">Nonfiction</option>
+            <option value="Custom">Custom</option>
+          </select>
+        </label>
+        <label>Type
+          <select id="f-type">
+            <option value="fiction">Fiction</option>
+            <option value="nonfiction">Nonfiction</option>
+          </select>
+        </label>
+        <label>Style preset
+          <select id="f-style">
+            <option value="cinematic">Cinematic</option>
+            <option value="literary">Literary</option>
+            <option value="minimalist">Minimalist</option>
+            <option value="conversational">Conversational</option>
+            <option value="commercial">Commercial</option>
+            <option value="poetic">Poetic</option>
+          </select>
+        </label>
+        <label>Tone <input id="f-tone" placeholder="e.g. dark, suspenseful, witty" /></label>
+        <label>Target audience <input id="f-audience" placeholder="e.g. adult thriller readers" /></label>
+        <label>POV <input id="f-pov" placeholder="e.g. third-person limited" /></label>
+        <label>Target length (words) <input id="f-length" type="number" placeholder="60000" /></label>
+      </div>
+      <label class="full">Premise / core idea
+        <textarea id="f-premise" rows="3" placeholder="One-line idea to build the outline around..."></textarea>
+      </label>
+      <div class="row">
+        <button id="btn-save-project" class="btn primary">Save project</button>
+        <span id="project-status" class="hint"></span>
+      </div>
+    </section>
+
+    <!-- OUTLINE -->
+    <section id="tab-outline" class="panel">
+      <div class="row spread">
+        <h2>Outline</h2>
+        <button id="btn-outline" class="btn primary">Generate outline</button>
+      </div>
+      <textarea id="outline-editor" class="editor" rows="24" placeholder="Your outline will appear here (editable)..."></textarea>
+      <div class="row">
+        <button id="btn-save-outline" class="btn ghost">Save outline</button>
+        <span id="outline-status" class="hint"></span>
+      </div>
+    </section>
+
+    <!-- DRAFT -->
+    <section id="tab-draft" class="panel">
+      <div class="row spread">
+        <h2>Draft</h2>
+        <div class="row">
+          <input id="chapter-target" placeholder="Chapter title (optional)" />
+          <button id="btn-draft" class="btn primary">Draft chapter</button>
+        </div>
+      </div>
+      <textarea id="draft-editor" class="editor" rows="24" placeholder="Drafted chapter text will appear here (editable)..."></textarea>
+      <div class="row">
+        <button id="btn-save-draft" class="btn ghost">Save chapter</button>
+        <select id="chapter-select" class="select"></select>
+        <button id="btn-delete-chapter" class="btn danger ghost">Delete</button>
+        <span id="draft-status" class="hint"></span>
+      </div>
+    </section>
+
+    <!-- EXPORT -->
+    <section id="tab-export" class="panel">
+      <h2>Export</h2>
+      <p class="muted">Download your project as Markdown. EPUB / DOCX / PDF (via pandoc) and the audiobook queue (via Chatterbox TTS) run on the companion backend and are coming next.</p>
+      <div class="row">
+        <button id="btn-export-md" class="btn primary">Download Markdown</button>
+        <span id="export-status" class="hint"></span>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

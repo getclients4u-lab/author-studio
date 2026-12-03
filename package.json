@@ -1,0 +1,8 @@
+{
+  "name": "author-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-genre authoring studio — outline, draft, revise, and export books powered by DeepSeek.",
+  "scripts": {},
+  "engines": { "node": ">=18" }
+}
