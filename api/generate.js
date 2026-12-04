@@ -43,6 +43,7 @@ function buildMessages(action, body = {}) {
       parts.push(`Project config:\n${context}`);
       if (config.title) parts.push(`Working title: ${config.title}`);
       if (config.premise) parts.push(`Premise / core idea: ${config.premise}`);
+      if (body.seriesContext) parts.push(`Series context:\n${body.seriesContext}`);
       parts.push(type === 'nonfiction'
         ? 'Generate a structured NONFICTION outline with: thesis, audience transformation goal, framework, section breakdown, examples/case studies, exercises, and key takeaways. Use markdown headings (##, ###).'
         : 'Generate a structured FICTION outline with: premise, themes, character roster, act structure, chapter-by-chapter summaries, emotional arcs, and (if relevant) twist planning. Use markdown headings (##, ###).');
@@ -50,6 +51,7 @@ function buildMessages(action, body = {}) {
     }
     case 'draft': {
       parts.push(`Project config:\n${context}`);
+      if (body.seriesContext) parts.push(`Series context:\n${body.seriesContext}`);
       if (body.outline) parts.push(`Outline:\n${body.outline}`);
       if (body.chapters && body.chapters.length) {
         parts.push('Prior chapters (for continuity):\n' +
@@ -59,6 +61,14 @@ function buildMessages(action, body = {}) {
         ? `Draft the chapter/section titled: "${body.chapterTarget}".`
         : 'Draft the next chapter/section.');
       parts.push('Maintain continuity, follow the genre profile and style preset, keep character voice consistent, and end with a hook where appropriate to the genre.');
+      break;
+    }
+    case 'series-plan': {
+      parts.push(`Series title: ${config.seriesTitle || ''}`);
+      parts.push(`Series premise / through-line: ${config.seriesPremise || ''}`);
+      parts.push(`Number of books: ${config.bookCount || 3}`);
+      parts.push(`Genre: ${genre}, Type: ${type}, Style: ${style}${tone ? ', Tone: ' + tone : ''}`);
+      parts.push('Create a book SERIES plan. For each book, output "## Book N: <Title>" followed by a one-paragraph premise and one line on how it advances the series arc. Finish with a "## Series through-line" paragraph. Output markdown only.');
       break;
     }
     case 'revise':

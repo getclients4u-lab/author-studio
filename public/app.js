@@ -38,24 +38,21 @@ document.querySelectorAll('.tab').forEach(tab => {
 });
 
 // ---- API call ----
-async function generate(action, extra = {}) {
-  const p = project();
-  if (!p) { toast('Save a project first', false); throw new Error('no project'); }
-  const body = {
-    action,
-    config: p.config,
-    outline: p.outline || '',
-    chapters: p.chapters || [],
-    ...extra,
-  };
+async function callGenerate(action, body) {
   const r = await fetch('/api/generate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ action, ...body }),
   });
   const data = await r.json();
   if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
   return data.text;
+}
+
+async function generate(action, extra = {}) {
+  const p = project();
+  if (!p) { toast('Save a project first', false); throw new Error('no project'); }
+  return callGenerate(action, { config: p.config, outline: p.outline || '', chapters: p.chapters || [], ...extra });
 }
 
 // ---- project setup ----
@@ -320,6 +317,76 @@ $('#btn-audiobook').addEventListener('click', async () => {
     btn.disabled = false; btn.textContent = 'Generate audiobook (MP3)';
   }
 });
+
+// ---- series ----
+async function generateSeries() {
+  const title = $('#s-title').value.trim();
+  const premise = $('#s-premise').value.trim();
+  const count = parseInt($('#s-count').value) || 3;
+  const genre = $('#s-genre').value;
+  const style = $('#s-style').value;
+  if (!title || !premise) return toast('Series title and premise are required', false);
+
+  const btn = $('#btn-generate-series');
+  const status = $('#series-status');
+  btn.disabled = true; btn.textContent = 'Generating…';
+  try {
+    status.textContent = 'Step 1/3: generating series plan…';
+    const plan = await callGenerate('series-plan', {
+      config: { seriesTitle: title, seriesPremise: premise, bookCount: count, genre, type: 'fiction', style },
+    });
+    const bookTitles = [...plan.matchAll(/^##\s*Book\s*\d+\s*:?\s*(.+)$/gim)].map(m => m[1].trim());
+
+    for (let i = 0; i < count; i++) {
+      const bookTitle = bookTitles[i] || ('Book ' + (i + 1));
+      status.textContent = `Step 2/3: book ${i + 1} of ${count} — ${bookTitle}…`;
+
+      const id = uid();
+      projects[id] = {
+        id, name: `${title} — ${bookTitle}`, createdAt: Date.now(),
+        series: title, bookNumber: i + 1,
+        config: { title: bookTitle, genre, type: 'fiction', style, premise: `${bookTitle} — book ${i + 1} of ${count} in the "${title}" series. ${premise}` },
+        outline: '', chapters: [],
+      };
+      currentId = id;
+      save();
+
+      const prior = Object.values(projects)
+        .filter(p => p.series === title && p.bookNumber < i + 1 && p.outline)
+        .map(p => `Book ${p.bookNumber} (${p.config.title}) outline:\n${p.outline.slice(0, 1500)}`)
+        .join('\n\n');
+      const seriesContext = `${plan}${prior ? '\n\nPrior books (for continuity):\n' + prior : ''}`;
+
+      const outline = await callGenerate('outline', { config: projects[id].config, seriesContext });
+      projects[id].outline = outline; save();
+
+      const n = countChapters(outline);
+      projects[id].chapters = [];
+      for (let c = 0; c < n; c++) {
+        status.textContent = `Step 2/3: book ${i + 1}/${count} — chapter ${c + 1}/${n}…`;
+        const text = await callGenerate('draft', {
+          config: projects[id].config, seriesContext, outline,
+          chapters: projects[id].chapters, chapterTarget: `Chapter ${c + 1}`,
+        });
+        projects[id].chapters.push({ title: `Chapter ${c + 1}`, text });
+        save();
+      }
+    }
+
+    status.textContent = `Done — ${count} books generated ✓`;
+    toast('Series generated! Use the project switcher + Export to download each book.');
+    renderSwitcher();
+    fillForm(project().config);
+    renderChapters();
+    document.querySelector('.tab[data-tab="export"]').click();
+  } catch (e) {
+    status.textContent = '';
+    toast('Series generation failed: ' + e.message, false);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Generate series';
+  }
+}
+$('#btn-generate-series').addEventListener('click', generateSeries);
 
 // ---- init ----
 const ids = Object.keys(projects);

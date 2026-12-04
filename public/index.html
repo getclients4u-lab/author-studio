@@ -21,6 +21,7 @@
     <button class="tab" data-tab="draft">Draft</button>
     <button class="tab" data-tab="export">Export</button>
     <button class="tab" data-tab="audiobook">Audiobook</button>
+    <button class="tab" data-tab="series">Series</button>
   </nav>
 
   <main class="content">
@@ -121,6 +122,37 @@
       </div>
       <div class="row">
         <span id="export-status" class="hint"></span>
+      </div>
+    </section>
+
+    <!-- SERIES -->
+    <section id="tab-series" class="panel">
+      <h2>Book Series</h2>
+      <p class="muted">Generate a multi-book series: a series plan first, then each book (outline + full draft) with cross-book continuity.</p>
+      <div class="grid">
+        <label>Series title <input id="s-title" placeholder="e.g. The Frozen Signal trilogy" /></label>
+        <label>Number of books <input id="s-count" type="number" value="3" min="1" max="10" /></label>
+        <label>Genre
+          <select id="s-genre">
+            <option>Thriller</option><option>Horror</option><option>Romantic Comedy</option>
+            <option>Fantasy</option><option>Literary Fiction</option><option>Memoir</option>
+            <option>Self-Help</option><option>Business</option><option>Nonfiction</option>
+          </select>
+        </label>
+        <label>Style preset
+          <select id="s-style">
+            <option value="cinematic">Cinematic</option><option value="literary">Literary</option>
+            <option value="minimalist">Minimalist</option><option value="conversational">Conversational</option>
+            <option value="commercial">Commercial</option><option value="poetic">Poetic</option>
+          </select>
+        </label>
+      </div>
+      <label class="full">Series premise / through-line
+        <textarea id="s-premise" rows="3" placeholder="The big idea that ties all the books together..."></textarea>
+      </label>
+      <div class="row">
+        <button id="btn-generate-series" class="btn primary">Generate series</button>
+        <span id="series-status" class="hint"></span>
       </div>
     </section>
 
