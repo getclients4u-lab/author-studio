@@ -115,6 +115,46 @@ $('#btn-save-project').addEventListener('click', () => {
   $('#project-status').textContent = 'Saved ✓';
   toast('Project saved');
 });
+
+// ---- one-click "Generate full book" ----
+function countChapters(outline) {
+  const heads = outline.match(/^#{2,4}\s*(?:chapter|ch\b|\d+[.)])\s*.+$/gim) || [];
+  return heads.length >= 3 ? Math.min(heads.length, 15) : 8;
+}
+
+async function generateFullBook() {
+  const p = project();
+  if (!p || !p.config || !p.config.title) { fillForm(p?.config); return toast('Fill in and Save your project first', false); }
+  const btn = $('#btn-generate-book');
+  const status = $('#gen-status');
+  btn.disabled = true; btn.textContent = 'Generating…';
+  try {
+    // 1. outline
+    status.textContent = 'Step 1/2: generating outline…';
+    const outline = await generate('outline');
+    p.outline = outline; save();
+    $('#outline-editor').value = outline;
+    // 2. draft chapters (continuity-aware)
+    const n = countChapters(outline);
+    p.chapters = [];
+    for (let i = 0; i < n; i++) {
+      status.textContent = `Step 2/2: drafting chapter ${i + 1} of ${n}…`;
+      const text = await generate('draft', { chapterTarget: `Chapter ${i + 1}` });
+      p.chapters.push({ title: `Chapter ${i + 1}`, text });
+      save();
+    }
+    renderChapters();
+    status.textContent = `Done — ${n} chapters drafted ✓`;
+    toast('Book generated! Go to Export → EPUB (KDP).');
+    document.querySelector('.tab[data-tab="export"]').click();
+  } catch (e) {
+    status.textContent = '';
+    toast('Generation failed: ' + e.message, false);
+  } finally {
+    btn.disabled = false; btn.textContent = '✨ Generate full book';
+  }
+}
+$('#btn-generate-book').addEventListener('click', generateFullBook);
 $('#btn-new').addEventListener('click', newProject);
 $('#project-switcher').addEventListener('change', e => {
   currentId = e.target.value;
