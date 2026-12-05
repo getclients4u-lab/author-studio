@@ -117,10 +117,13 @@
         <span id="draft-status" class="hint"></span>
       </div>
       <div class="row">
+        <button id="btn-format-chapter" class="btn primary">Format chapter (KDP)</button>
         <button id="btn-humanize" class="btn ghost">Humanize chapter</button>
         <button id="btn-revise" class="btn ghost">Revise chapter</button>
-        <span class="hint">Use these to fix AI-sounding or weak prose before exporting.</span>
+        <label class="btn ghost" for="image-file" style="cursor:pointer">🖼️ Insert image</label>
+        <input id="image-file" type="file" accept="image/*" style="display:none" />
       </div>
+      <p class="muted">"Format chapter" fixes paragraphing, scene breaks (a centered * * *), and dialogue formatting for a professional KDP book. "Insert image" appends an image to the chapter.</p>
     </section>
 
     <!-- EXPORT -->

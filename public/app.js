@@ -500,6 +500,43 @@ async function transformChapter(action) {
 $('#btn-humanize').addEventListener('click', () => transformChapter('humanize'));
 $('#btn-revise').addEventListener('click', () => transformChapter('revise'));
 
+// ---- format chapter (KDP) ----
+$('#btn-format-chapter').addEventListener('click', async () => {
+  const p = project(); if (!p) return toast('Save a project first', false);
+  const i = Number($('#chapter-select').value);
+  const c = p.chapters[i]; if (!c || !c.text) return toast('No chapter text to format', false);
+  const btn = $('#btn-format-chapter');
+  btn.disabled = true; btn.textContent = 'Formatting…';
+  try {
+    const text = await generate('format-chapter', { text: c.text });
+    c.text = text; save();
+    $('#draft-editor').value = text;
+    toast('Chapter formatted (scene breaks + dialogue)');
+  } catch (e) { toast('Failed: ' + e.message, false); }
+  finally { btn.disabled = false; btn.textContent = 'Format chapter (KDP)'; }
+});
+
+// ---- insert image into chapter ----
+$('#image-file').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const p = project();
+  if (!p) { toast('Save a project first', false); e.target.value = ''; return; }
+  const i = Number($('#chapter-select').value);
+  const c = p.chapters[i];
+  if (!c) { toast('Select a chapter first', false); e.target.value = ''; return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dataUri = reader.result;
+    c.text = (c.text || '') + '\n\n![' + (f.name.replace(/\.[^.]+$/, '')) + '](' + dataUri + ')\n';
+    save();
+    $('#draft-editor').value = c.text;
+    toast('Image inserted (end of chapter)');
+  };
+  reader.readAsDataURL(f);
+  e.target.value = '';
+});
+
 // ---- cover (graphic designer) ----
 const GENRE_PALETTES = {
   'Thriller': { bg: '#0d0d0d', accent: '#c0392b', text: '#f5f5f5', sub: '#cccccc' },
