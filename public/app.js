@@ -70,6 +70,7 @@ function newProject() {
 }
 function fillForm(cfg = {}) {
   $('#f-title').value = cfg.title || '';
+  $('#f-author').value = cfg.author || '';
   $('#f-genre').value = cfg.genre || 'Thriller';
   $('#f-type').value = cfg.type || 'fiction';
   $('#f-style').value = cfg.style || 'cinematic';
@@ -82,6 +83,7 @@ function fillForm(cfg = {}) {
 function readForm() {
   return {
     title: $('#f-title').value.trim(),
+    author: $('#f-author').value.trim(),
     genre: $('#f-genre').value,
     type: $('#f-type').value,
     style: $('#f-style').value,
@@ -235,13 +237,9 @@ $('#btn-delete-chapter').addEventListener('click', () => {
 const EXPORT_BACKEND = 'https://basement-herein-sisters-industrial.trycloudflare.com';
 
 function buildMarkdown(p) {
-  let md = `# ${p.config.title || p.name}\n\n`;
-  if (p.config.premise) md += `> ${p.config.premise}\n\n`;
-  if (p.outline) md += `## Outline\n\n${p.outline}\n\n`;
-  (p.chapters || []).forEach((c, i) => {
-    md += `\n\n## ${c.title || ('Chapter ' + (i + 1))}\n\n${c.text || ''}\n`;
-  });
-  return md;
+  // Book body = chapters only. Title/author go in metadata (for epub/docx/pdf);
+  // the outline/premise are planning artifacts and are NOT included in the finished book.
+  return (p.chapters || []).map((c, i) => `## ${c.title || ('Chapter ' + (i + 1))}\n\n${c.text || ''}`).join('\n\n');
 }
 
 async function exportBook(format) {
@@ -253,7 +251,7 @@ async function exportBook(format) {
     const r = await fetch(EXPORT_BACKEND + '/export', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ format, title: p.config.title || p.name, markdown: buildMarkdown(p) }),
+      body: JSON.stringify({ format, title: p.config.title || p.name, author: p.config.author || '', markdown: buildMarkdown(p) }),
     });
     if (!r.ok) {
       const e = await r.json().catch(() => ({}));
@@ -279,7 +277,8 @@ $('#btn-export-docx').addEventListener('click', () => exportBook('docx'));
 $('#btn-export-pdf').addEventListener('click', () => exportBook('pdf'));
 $('#btn-export-md').addEventListener('click', () => {
   const p = project(); if (!p) return toast('Save a project first', false);
-  const blob = new Blob([buildMarkdown(p)], { type: 'text/markdown' });
+  const full = `# ${p.config.title || p.name}\n\n${buildMarkdown(p)}`;
+  const blob = new Blob([full], { type: 'text/markdown' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = (p.config.title || p.name).replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.md';
@@ -387,6 +386,85 @@ async function generateSeries() {
   }
 }
 $('#btn-generate-series').addEventListener('click', generateSeries);
+
+// ---- import (re-ingest EPUB) ----
+function markdownToChapters(md) {
+  md = md.replace(/^---\n[\s\S]*?\n---\n?/, '');  // strip YAML frontmatter
+  const parts = md.split(/^##\s+/m);
+  const chapters = [];
+  for (let i = 1; i < parts.length; i++) {
+    const lines = parts[i].split('\n');
+    const title = lines[0].replace(/\{.*?\}/g, '').trim();
+    const text = lines.slice(1).join('\n')
+      .replace(/^:::\s*\{.*?\}\s*$/gm, '')
+      .replace(/^\[\]\{#.*?\}\s*$/gm, '')
+      .trim();
+    if (title || text) chapters.push({ title: title || ('Chapter ' + (chapters.length + 1)), text });
+  }
+  return chapters;
+}
+
+async function importEpub(file) {
+  const status = $('#import-status');
+  status.textContent = 'Ingesting ' + file.name + '…';
+  try {
+    const buf = await file.arrayBuffer();
+    const r = await fetch(EXPORT_BACKEND + '/ingest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/epub+zip' },
+      body: buf,
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+    const chapters = markdownToChapters(data.markdown);
+    if (!chapters.length) throw new Error('no chapters found in the file');
+    const id = uid();
+    const name = file.name.replace(/\.epub$/i, '') || 'Imported book';
+    projects[id] = { id, name, createdAt: Date.now(), config: { title: name, author: '' }, outline: '', chapters };
+    currentId = id;
+    save(); renderSwitcher(); renderChapters();
+    status.textContent = `Imported ${chapters.length} chapters ✓`;
+    toast('Book imported — edit chapters, then re-export');
+    document.querySelector('.tab[data-tab="draft"]').click();
+  } catch (e) {
+    status.textContent = '';
+    toast('Import failed: ' + e.message, false);
+  }
+}
+$('#import-file').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (f) importEpub(f);
+  e.target.value = '';
+});
+
+// ---- add chapter ----
+$('#btn-add-chapter').addEventListener('click', () => {
+  const p = project(); if (!p) return toast('Save a project first', false);
+  p.chapters = p.chapters || [];
+  p.chapters.push({ title: 'Chapter ' + (p.chapters.length + 1), text: '' });
+  save(); renderChapters();
+  $('#draft-editor').focus();
+  toast('Chapter added');
+});
+
+// ---- transform chapter (humanize / revise) ----
+async function transformChapter(action) {
+  const p = project(); if (!p) return toast('Save a project first', false);
+  const i = Number($('#chapter-select').value);
+  const c = p.chapters[i]; if (!c || !c.text) return toast('No chapter text to transform', false);
+  const btn = $(action === 'humanize' ? '#btn-humanize' : '#btn-revise');
+  const orig = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Working…';
+  try {
+    const text = await generate(action, { text: c.text });
+    c.text = text; save();
+    $('#draft-editor').value = text;
+    toast((action === 'humanize' ? 'Humanized' : 'Revised') + ' chapter');
+  } catch (e) { toast('Failed: ' + e.message, false); }
+  finally { btn.disabled = false; btn.textContent = orig; }
+}
+$('#btn-humanize').addEventListener('click', () => transformChapter('humanize'));
+$('#btn-revise').addEventListener('click', () => transformChapter('revise'));
 
 // ---- init ----
 const ids = Object.keys(projects);

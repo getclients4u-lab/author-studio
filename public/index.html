@@ -30,6 +30,7 @@
       <h2>Project setup</h2>
       <div class="grid">
         <label>Title <input id="f-title" placeholder="e.g. The Frozen Signal" /></label>
+        <label>Author <input id="f-author" placeholder="Your name / pen name" /></label>
         <label>Genre
           <select id="f-genre">
             <option value="Thriller">Thriller</option>
@@ -77,6 +78,11 @@
         <span id="gen-status" class="hint"></span>
       </div>
       <p class="muted">"Generate full book" runs the whole pipeline automatically: outline → draft all chapters → ready to export. (You can also do it step-by-step via the Outline and Draft tabs.)</p>
+      <div class="row">
+        <label class="btn ghost" for="import-file" style="cursor:pointer">📥 Import existing book (EPUB)</label>
+        <input id="import-file" type="file" accept=".epub" style="display:none" />
+        <span id="import-status" class="hint"></span>
+      </div>
     </section>
 
     <!-- OUTLINE -->
@@ -105,8 +111,14 @@
       <div class="row">
         <button id="btn-save-draft" class="btn ghost">Save chapter</button>
         <select id="chapter-select" class="select"></select>
+        <button id="btn-add-chapter" class="btn ghost">+ Add chapter</button>
         <button id="btn-delete-chapter" class="btn danger ghost">Delete</button>
         <span id="draft-status" class="hint"></span>
+      </div>
+      <div class="row">
+        <button id="btn-humanize" class="btn ghost">Humanize chapter</button>
+        <button id="btn-revise" class="btn ghost">Revise chapter</button>
+        <span class="hint">Use these to fix AI-sounding or weak prose before exporting.</span>
       </div>
     </section>
 
