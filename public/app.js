@@ -272,7 +272,7 @@ async function exportBook(format) {
     const r = await fetch(EXPORT_BACKEND + '/export', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ format, title: p.config.title || p.name, author: p.config.author || '', markdown: buildMarkdown(p) }),
+      body: JSON.stringify({ format, title: p.config.title || p.name, author: p.config.author || '', markdown: buildProfessionalMarkdown(p) }),
     });
     if (!r.ok) {
       const e = await r.json().catch(() => ({}));
@@ -315,26 +315,6 @@ function buildProfessionalMarkdown(p) {
   if (author) md += `\n# About the Author\n\n${bio || (author + ' is the author of ' + title + '.')}\n`;
   return md;
 }
-
-$('#btn-format-book').addEventListener('click', async () => {
-  const p = project(); if (!p) return toast('Save a project first', false);
-  const status = $('#format-status');
-  status.textContent = 'Formatting & exporting EPUB…';
-  try {
-    const r = await fetch(EXPORT_BACKEND + '/export', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ format: 'epub', title: p.config.title || p.name, author: p.config.author || '', markdown: buildProfessionalMarkdown(p) }),
-    });
-    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || ('HTTP ' + r.status)); }
-    const blob = await r.blob();
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = (p.config.title || p.name).replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '-formatted.epub';
-    a.click();
-    status.textContent = 'Formatted EPUB downloaded ✓';
-    toast('Professionally formatted book exported');
-  } catch (e) { status.textContent = ''; toast('Format failed: ' + e.message, false); }
-});
 
 $('#btn-export-md').addEventListener('click', () => {
   const p = project(); if (!p) return toast('Save a project first', false);
