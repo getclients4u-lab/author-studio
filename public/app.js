@@ -194,14 +194,27 @@ function renderChapters() {
   if (p?.chapters?.length) {
     sel.value = String(p.chapters.length - 1);
     $('#draft-editor').value = p.chapters[p.chapters.length - 1].text || '';
+    $('#chapter-title-input').value = p.chapters[p.chapters.length - 1].title || '';
   } else {
     $('#draft-editor').value = '';
+    $('#chapter-title-input').value = '';
   }
 }
 $('#chapter-select').addEventListener('change', e => {
   const p = project(); if (!p) return;
   const c = p.chapters[Number(e.target.value)];
   $('#draft-editor').value = c?.text || '';
+  $('#chapter-title-input').value = c?.title || '';
+});
+
+$('#chapter-title-input').addEventListener('input', () => {
+  const p = project(); if (!p) return;
+  const i = Number($('#chapter-select').value);
+  const c = p.chapters[i]; if (!c) return;
+  c.title = $('#chapter-title-input').value.trim();
+  const sel = $('#chapter-select');
+  if (sel.options[i]) sel.options[i].textContent = c.title || ('Chapter ' + (i + 1));
+  save();
 });
 
 $('#btn-draft').addEventListener('click', async () => {
