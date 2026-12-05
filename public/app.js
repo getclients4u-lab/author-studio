@@ -431,11 +431,10 @@ $('#btn-generate-series').addEventListener('click', generateSeries);
 // ---- import (re-ingest EPUB) ----
 function markdownToChapters(md) {
   md = md.replace(/^---\n[\s\S]*?\n---\n?/, '');  // strip YAML frontmatter
-  // try H2 first (pandoc standard), then fall back to H1 / H3
-  let parts = md.split(/^##\s+/m);
-  if (parts.length <= 1) parts = md.split(/^#\s+/m);
-  if (parts.length <= 1) parts = md.split(/^###\s+/m);
+  const parts = md.split(/^#{1,3}\s+/m);  // split on H1/H2/H3
   const chapters = [];
+  const skipRe = /^(about the author|acknowledgments?|copyright|dedication|also by|notes|index|glossary)$/i;
+  const chapterish = /^(chapter|part|prologue|epilogue|book|section|act)\b/i;
   for (let i = 1; i < parts.length; i++) {
     const lines = parts[i].split('\n');
     const title = lines[0].replace(/\{.*?\}/g, '').trim();
@@ -443,9 +442,18 @@ function markdownToChapters(md) {
       .replace(/^:::\s*\{.*?\}\s*$/gm, '')
       .replace(/^\[\]\{#.*?\}\s*$/gm, '')
       .trim();
-    if (title || text) chapters.push({ title: title || ('Chapter ' + (chapters.length + 1)), text });
+    if (!text) continue;                              // skip empty TOC/duplicate headings
+    if (skipRe.test(title)) continue;                 // skip front/back matter
+    if (i === 1 && !chapterish.test(title)) continue; // skip title page
+    chapters.push({ title, text });
   }
-  return chapters;
+  // dedupe duplicate headings (pandoc emits empty TOC dupes) — keep the longest per title
+  const seen = new Map();
+  for (const c of chapters) {
+    const prev = seen.get(c.title);
+    if (!prev || c.text.length > prev.text.length) seen.set(c.title, c);
+  }
+  return [...seen.values()];
 }
 
 async function importEpub(file) {
