@@ -63,6 +63,13 @@ function buildMessages(action, body = {}) {
       parts.push('Maintain continuity, follow the genre profile and style preset, keep character voice consistent, and end with a hook where appropriate to the genre.');
       break;
     }
+    case 'cover-brief': {
+      parts.push(`Book title: ${config.title || ''}`);
+      parts.push(`Author: ${config.author || ''}`);
+      parts.push(`Genre: ${genre}${tone ? ', Tone: ' + tone : ''}`);
+      parts.push('Act as a senior book-cover designer. Produce a professional cover design brief with: 1) one-sentence concept, 2) typography recommendation (max 2 typefaces, specific style), 3) color palette (2-3 hex codes + emotional rationale), 4) composition/layout with visual hierarchy, 5) imagery description, 6) genre-appropriate notes. Keep it concise markdown.');
+      break;
+    }
     case 'series-plan': {
       parts.push(`Series title: ${config.seriesTitle || ''}`);
       parts.push(`Series premise / through-line: ${config.seriesPremise || ''}`);

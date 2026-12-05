@@ -500,6 +500,60 @@ async function transformChapter(action) {
 $('#btn-humanize').addEventListener('click', () => transformChapter('humanize'));
 $('#btn-revise').addEventListener('click', () => transformChapter('revise'));
 
+// ---- cover (graphic designer) ----
+const GENRE_PALETTES = {
+  'Thriller': { bg: '#0d0d0d', accent: '#c0392b', text: '#f5f5f5', sub: '#cccccc' },
+  'Horror': { bg: '#0a0000', accent: '#7a0c0c', text: '#e8e8e8', sub: '#999999' },
+  'Romantic Comedy': { bg: '#f6dde3', accent: '#b71c4a', text: '#3a1c2b', sub: '#7a4a5a' },
+  'Fantasy': { bg: '#241a3d', accent: '#c9a227', text: '#f0e6d2', sub: '#b8a98a' },
+  'Literary Fiction': { bg: '#f7f4ef', accent: '#8a6d3b', text: '#1a1a1a', sub: '#555555' },
+  'Memoir': { bg: '#f0e8da', accent: '#8a6d3b', text: '#2a2418', sub: '#66604f' },
+  'Self-Help': { bg: '#1a4f8b', accent: '#f0b429', text: '#ffffff', sub: '#cfe0f5' },
+  'Business': { bg: '#0f2d4a', accent: '#2ea3f2', text: '#ffffff', sub: '#b8d4ec' },
+  'Nonfiction': { bg: '#123a5a', accent: '#2ea3f2', text: '#ffffff', sub: '#b8d4ec' },
+};
+
+function escapeXML(s) { return String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c])); }
+
+function generateCoverSVG() {
+  const p = project(); if (!p) return toast('Save a project first', false);
+  const title = p.config.title || p.name;
+  const author = p.config.author || '';
+  const genre = p.config.genre || 'Thriller';
+  const pal = GENRE_PALETTES[genre] || GENRE_PALETTES['Thriller'];
+  const W = 1600, H = 1000;
+  const fs = title.length > 30 ? 64 : (title.length > 15 ? 80 : 96);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  <rect width="${W}" height="${H}" fill="${pal.bg}"/>
+  <rect x="0" y="${H - 14}" width="${W}" height="14" fill="${pal.accent}"/>
+  <rect x="${W / 2 - 120}" y="${H * 0.30}" width="240" height="6" fill="${pal.accent}"/>
+  <text x="${W / 2}" y="${H * 0.47}" text-anchor="middle" fill="${pal.text}" font-family="Georgia, 'Times New Roman', serif" font-size="${fs}" font-weight="bold">${escapeXML(title)}</text>
+  <text x="${W / 2}" y="${H * 0.47 + fs * 0.8}" text-anchor="middle" fill="${pal.sub}" font-family="Helvetica, Arial, sans-serif" font-size="26" letter-spacing="8">${escapeXML(genre.toUpperCase())}</text>
+  <text x="${W / 2}" y="${H * 0.85}" text-anchor="middle" fill="${pal.text}" font-family="Georgia, 'Times New Roman', serif" font-size="34">${escapeXML(author)}</text>
+</svg>`;
+  const blob = new Blob([svg], { type: 'image/svg+xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (title || 'cover').replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '-cover.svg';
+  a.click();
+  toast('Cover downloaded (SVG)');
+}
+
+$('#btn-cover-brief').addEventListener('click', async () => {
+  const p = project(); if (!p || !p.config || !p.config.title) return toast('Fill in and save your project first', false);
+  const btn = $('#btn-cover-brief');
+  btn.disabled = true; btn.textContent = 'Generating…';
+  $('#cover-status').textContent = 'Generating brief…';
+  try {
+    const brief = await generate('cover-brief');
+    $('#cover-brief-editor').value = brief;
+    $('#cover-status').textContent = 'Done ✓';
+    toast('Cover brief generated');
+  } catch (e) { $('#cover-status').textContent = ''; toast('Failed: ' + e.message, false); }
+  finally { btn.disabled = false; btn.textContent = 'Generate cover brief'; }
+});
+$('#btn-cover-svg').addEventListener('click', generateCoverSVG);
+
 // ---- init ----
 const ids = Object.keys(projects);
 if (ids.length) { currentId = ids[0]; fillForm(project().config); $('#outline-editor').value = project().outline || ''; renderChapters(); }

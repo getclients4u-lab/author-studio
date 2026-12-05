@@ -22,6 +22,7 @@
     <button class="tab" data-tab="export">Export</button>
     <button class="tab" data-tab="audiobook">Audiobook</button>
     <button class="tab" data-tab="series">Series</button>
+    <button class="tab" data-tab="cover">Cover</button>
   </nav>
 
   <main class="content">
@@ -140,6 +141,18 @@
       <div class="row">
         <span id="export-status" class="hint"></span>
       </div>
+    </section>
+
+    <!-- COVER -->
+    <section id="tab-cover" class="panel">
+      <h2>Book Cover</h2>
+      <p class="muted">Generate a professional cover design brief (concept, typography, palette, composition), then download a ready-to-use cover as SVG.</p>
+      <div class="row">
+        <button id="btn-cover-brief" class="btn primary">Generate cover brief</button>
+        <button id="btn-cover-svg" class="btn">Download cover (SVG)</button>
+        <span id="cover-status" class="hint"></span>
+      </div>
+      <textarea id="cover-brief-editor" class="editor" rows="18" placeholder="Your cover design brief will appear here..."></textarea>
     </section>
 
     <!-- SERIES -->
