@@ -275,6 +275,40 @@ async function exportBook(format) {
 $('#btn-export-epub').addEventListener('click', () => exportBook('epub'));
 $('#btn-export-docx').addEventListener('click', () => exportBook('docx'));
 $('#btn-export-pdf').addEventListener('click', () => exportBook('pdf'));
+function buildProfessionalMarkdown(p) {
+  const title = p.config.title || p.name;
+  const author = p.config.author || '';
+  const year = new Date().getFullYear();
+  let md = `# ${title}\n\n`;
+  if (author) md += `**${author}**\n\n`;
+  md += `Copyright © ${year} ${author || 'the author'}. All rights reserved.\n`;
+  (p.chapters || []).forEach((c, i) => {
+    md += `\n# ${c.title || ('Chapter ' + (i + 1))}\n\n${c.text || ''}\n`;
+  });
+  if (author) md += `\n# About the Author\n\n${author} is the author of ${title}.\n`;
+  return md;
+}
+
+$('#btn-format-book').addEventListener('click', async () => {
+  const p = project(); if (!p) return toast('Save a project first', false);
+  const status = $('#format-status');
+  status.textContent = 'Formatting & exporting EPUB…';
+  try {
+    const r = await fetch(EXPORT_BACKEND + '/export', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ format: 'epub', title: p.config.title || p.name, author: p.config.author || '', markdown: buildProfessionalMarkdown(p) }),
+    });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || ('HTTP ' + r.status)); }
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (p.config.title || p.name).replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '-formatted.epub';
+    a.click();
+    status.textContent = 'Formatted EPUB downloaded ✓';
+    toast('Professionally formatted book exported');
+  } catch (e) { status.textContent = ''; toast('Format failed: ' + e.message, false); }
+});
+
 $('#btn-export-md').addEventListener('click', () => {
   const p = project(); if (!p) return toast('Save a project first', false);
   const full = `# ${p.config.title || p.name}\n\n${buildMarkdown(p)}`;
