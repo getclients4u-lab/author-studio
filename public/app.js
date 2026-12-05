@@ -199,13 +199,19 @@ function renderChapters() {
     $('#draft-editor').value = '';
     $('#chapter-title-input').value = '';
   }
+  updateWordCounts();
 }
 $('#chapter-select').addEventListener('change', e => {
   const p = project(); if (!p) return;
   const c = p.chapters[Number(e.target.value)];
   $('#draft-editor').value = c?.text || '';
   $('#chapter-title-input').value = c?.title || '';
+  updateWordCounts();
 });
+
+$('#btn-move-up').addEventListener('click', () => moveChapter(-1));
+$('#btn-move-down').addEventListener('click', () => moveChapter(1));
+$('#draft-editor').addEventListener('input', updateWordCounts);
 
 $('#chapter-title-input').addEventListener('input', () => {
   const p = project(); if (!p) return;
@@ -616,6 +622,32 @@ const GENRE_PALETTES = {
 };
 
 function escapeXML(s) { return String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c])); }
+
+function wordCount(t) { return (t || '').trim().split(/\s+/).filter(Boolean).length; }
+
+function updateWordCounts() {
+  const p = project();
+  const total = (p?.chapters || []).reduce((s, c) => s + wordCount(c.text), 0);
+  const i = Number($('#chapter-select').value);
+  const cur = p?.chapters?.[i];
+  $('#chapter-word-count').textContent = cur ? wordCount(cur.text) : 0;
+  $('#total-word-count').textContent = total;
+}
+
+function moveChapter(dir) {
+  const p = project(); if (!p) return;
+  const i = Number($('#chapter-select').value);
+  const j = i + dir;
+  if (j < 0 || j >= (p.chapters || []).length) return;
+  const arr = p.chapters;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+  save(); renderChapters();
+  $('#chapter-select').value = String(j);
+  const c = arr[j];
+  $('#draft-editor').value = c.text || '';
+  $('#chapter-title-input').value = c.title || '';
+  updateWordCounts();
+}
 
 function generateCoverSVG() {
   const p = project(); if (!p) return toast('Save a project first', false);
