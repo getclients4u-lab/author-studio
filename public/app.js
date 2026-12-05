@@ -437,7 +437,10 @@ $('#btn-generate-series').addEventListener('click', generateSeries);
 // ---- import (re-ingest EPUB) ----
 function markdownToChapters(md) {
   md = md.replace(/^---\n[\s\S]*?\n---\n?/, '');  // strip YAML frontmatter
-  const parts = md.split(/^##\s+/m);
+  // try H2 first (pandoc standard), then fall back to H1 / H3
+  let parts = md.split(/^##\s+/m);
+  if (parts.length <= 1) parts = md.split(/^#\s+/m);
+  if (parts.length <= 1) parts = md.split(/^###\s+/m);
   const chapters = [];
   for (let i = 1; i < parts.length; i++) {
     const lines = parts[i].split('\n');
@@ -464,7 +467,7 @@ async function importEpub(file) {
     const data = await r.json();
     if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
     const chapters = markdownToChapters(data.markdown);
-    if (!chapters.length) throw new Error('no chapters found in the file');
+    if (!chapters.length) throw new Error('No chapters detected — the file may not be a valid .epub, or it uses an unsupported structure. (Ingested ' + data.markdown.length + ' chars of text.)');
     const id = uid();
     const name = file.name.replace(/\.epub$/i, '') || 'Imported book';
     projects[id] = { id, name, createdAt: Date.now(), config: { title: name, author: '' }, outline: '', chapters };
@@ -527,6 +530,18 @@ $('#btn-format-chapter').addEventListener('click', async () => {
     toast('Chapter formatted (scene breaks + dialogue)');
   } catch (e) { toast('Failed: ' + e.message, false); }
   finally { btn.disabled = false; btn.textContent = 'Format chapter (KDP)'; }
+});
+
+$('#btn-redesign-chapter').addEventListener('click', () => {
+  const p = project(); if (!p) return toast('Save a project first', false);
+  const i = Number($('#chapter-select').value);
+  const c = p.chapters[i]; if (!c || !c.text) return toast('No chapter to redesign', false);
+  let t = c.text.trim();
+  // ornamental scene breaks -> fleuron (classic book design)
+  t = t.replace(/^\s*(\*{3,}|\u2014{3,}|-{3,}|\* \* \*)\s*$/gm, '\n\u2767  \u2042  \u2767\n');
+  c.text = t; save();
+  $('#draft-editor').value = t;
+  toast('Chapter redesigned (ornamental scene breaks)');
 });
 
 $('#btn-format-all').addEventListener('click', async () => {
