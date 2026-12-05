@@ -79,6 +79,7 @@ function fillForm(cfg = {}) {
   $('#f-pov').value = cfg.pov || '';
   $('#f-length').value = cfg.length || '';
   $('#f-premise').value = cfg.premise || '';
+  $('#f-bio').value = cfg.bio || '';
 }
 function readForm() {
   return {
@@ -92,6 +93,7 @@ function readForm() {
     pov: $('#f-pov').value.trim(),
     length: $('#f-length').value,
     premise: $('#f-premise').value.trim(),
+    bio: $('#f-bio').value.trim(),
   };
 }
 function renderSwitcher() {
@@ -297,14 +299,20 @@ $('#btn-export-pdf').addEventListener('click', () => exportBook('pdf'));
 function buildProfessionalMarkdown(p) {
   const title = p.config.title || p.name;
   const author = p.config.author || '';
+  const bio = p.config.bio || '';
   const year = new Date().getFullYear();
-  let md = `# ${title}\n\n`;
+  let md = '';
+  // Front matter: title page + copyright
+  md += `# ${title}\n\n`;
   if (author) md += `**${author}**\n\n`;
-  md += `Copyright © ${year} ${author || 'the author'}. All rights reserved.\n`;
+  md += `Copyright © ${year} ${author || 'the author'}. All rights reserved.\n\n`;
+  if (p.config.dedication) md += `## Dedication\n\n${p.config.dedication}\n\n`;
+  // Body: chapters
   (p.chapters || []).forEach((c, i) => {
     md += `\n# ${c.title || ('Chapter ' + (i + 1))}\n\n${c.text || ''}\n`;
   });
-  if (author) md += `\n# About the Author\n\n${author} is the author of ${title}.\n`;
+  // Back matter: about the author
+  if (author) md += `\n# About the Author\n\n${bio || (author + ' is the author of ' + title + '.')}\n`;
   return md;
 }
 
