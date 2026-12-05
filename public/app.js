@@ -532,6 +532,22 @@ $('#btn-format-chapter').addEventListener('click', async () => {
   finally { btn.disabled = false; btn.textContent = 'Format chapter (KDP)'; }
 });
 
+$('#btn-extend-chapter').addEventListener('click', async () => {
+  const p = project(); if (!p) return toast('Save a project first', false);
+  const i = Number($('#chapter-select').value);
+  const c = p.chapters[i]; if (!c) return toast('Select a chapter first', false);
+  const btn = $('#btn-extend-chapter');
+  btn.disabled = true; btn.textContent = 'Extending…';
+  try {
+    const more = await generate('extend-chapter', { text: c.text || '' });
+    c.text = (c.text ? c.text.trim() : '') + '\n\n' + more.trim();
+    save();
+    $('#draft-editor').value = c.text;
+    toast('Chapter extended');
+  } catch (e) { toast('Failed: ' + e.message, false); }
+  finally { btn.disabled = false; btn.textContent = 'Extend chapter'; }
+});
+
 $('#btn-redesign-chapter').addEventListener('click', () => {
   const p = project(); if (!p) return toast('Save a project first', false);
   const i = Number($('#chapter-select').value);

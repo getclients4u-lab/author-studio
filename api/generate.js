@@ -63,6 +63,13 @@ function buildMessages(action, body = {}) {
       parts.push('Maintain continuity, follow the genre profile and style preset, keep character voice consistent, and end with a hook where appropriate to the genre.');
       break;
     }
+    case 'extend-chapter': {
+      parts.push(`Project config:\n${context}`);
+      if (body.outline) parts.push(`Outline:\n${body.outline}`);
+      parts.push(`Current chapter so far:\n${body.text || ''}`);
+      parts.push('Continue this chapter. Write the next 400-800 words that naturally extend the scene/story, maintaining voice, continuity, and pacing. End at a natural beat (or a cliffhanger if appropriate to the genre). Return ONLY the new continuation text — do NOT repeat the existing text.');
+      break;
+    }
     case 'format-chapter': {
       parts.push('Reformat the following chapter text professionally for a published book (KDP-ready).');
       parts.push('Rules: separate paragraphs with a blank line; mark scene changes with a centered "* * *" on its own line; start a new paragraph for each new speaker in dialogue; use proper typographic quotation marks; remove stray markdown artifacts or formatting noise; do NOT rewrite the story or change wording — only fix formatting/paragraphing/scene breaks.');
