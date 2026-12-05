@@ -516,6 +516,27 @@ $('#btn-format-chapter').addEventListener('click', async () => {
   finally { btn.disabled = false; btn.textContent = 'Format chapter (KDP)'; }
 });
 
+$('#btn-format-all').addEventListener('click', async () => {
+  const p = project(); if (!p) return toast('Save a project first', false);
+  const chaps = p.chapters || [];
+  if (!chaps.length) return toast('No chapters to format', false);
+  const btn = $('#btn-format-all');
+  const status = $('#draft-status');
+  btn.disabled = true; btn.textContent = 'Formatting all…';
+  try {
+    for (let i = 0; i < chaps.length; i++) {
+      if (!chaps[i].text) continue;
+      status.textContent = `Formatting chapter ${i + 1} of ${chaps.length}…`;
+      chaps[i].text = await generate('format-chapter', { text: chaps[i].text });
+      save();
+    }
+    renderChapters();
+    status.textContent = `Done — ${chaps.length} chapters formatted ✓`;
+    toast('All chapters formatted');
+  } catch (e) { status.textContent = ''; toast('Failed: ' + e.message, false); }
+  finally { btn.disabled = false; btn.textContent = 'Format all chapters'; }
+});
+
 // ---- insert image into chapter ----
 $('#image-file').addEventListener('change', e => {
   const f = e.target.files && e.target.files[0];
